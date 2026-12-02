@@ -1,5 +1,5 @@
 """
-Weekly Play Store review digest (all ratings) → Slack channel.
+Fortnightly Play Store review digest (all ratings) → Slack channel.
 Includes AI-generated semantic insights via OpenAI.
 
 Required env vars:
@@ -31,7 +31,7 @@ OPENAI_API_KEY = os.environ["OPENAI_API_KEY"]
 if not SLACK_CHANNEL_ID and not SLACK_USER_ID:
     raise SystemExit("Set SLACK_CHANNEL_ID (preferred) or SLACK_USER_ID.")
 
-DAYS_BACK = 7
+DAYS_BACK = 14
 MAX_SHOWN = 8
 
 
@@ -84,7 +84,7 @@ def generate_insights(all_reviews: list[dict]) -> dict:
     """
     if not all_reviews:
         return {
-            "summary": "No reviews this week.",
+            "summary": "No reviews in this period.",
             "themes": [],
             "top_issues": [],
             "positive_notes": [],
@@ -95,12 +95,12 @@ def generate_insights(all_reviews: list[dict]) -> dict:
     )
 
     prompt = f"""You are a product analyst for Freed, a mental health / therapy app.
-Below are {len(all_reviews)} Play Store reviews (all ratings, 1–5 stars) from the last 7 days.
+Below are {len(all_reviews)} Play Store reviews (all ratings, 1–5 stars) from the last 14 days.
 
 Analyse the full spread of sentiment and respond with a JSON object (no markdown, raw JSON only) with exactly these keys:
 
 {{
-  "summary": "<2-3 sentence executive summary of overall user sentiment this week, covering both what users love and where they struggle>",
+  "summary": "<2-3 sentence executive summary of overall user sentiment over this period, covering both what users love and where they struggle>",
   "themes": [
     {{
       "title": "<short theme name>",
@@ -163,7 +163,7 @@ def build_main_blocks(all_reviews: list[dict], insights: dict) -> list[dict]:
     # Header
     blocks.append({
         "type": "header",
-        "text": {"type": "plain_text", "text": "📱 Freed — Weekly Review Digest (Last 7 Days)"},
+        "text": {"type": "plain_text", "text": "📱 Freed — Fortnightly Review Digest (Last 14 Days)"},
     })
 
     # Stats row
@@ -188,7 +188,7 @@ def build_main_blocks(all_reviews: list[dict], insights: dict) -> list[dict]:
     if total == 0:
         blocks.append({
             "type": "section",
-            "text": {"type": "mrkdwn", "text": "_No reviews this week._"},
+            "text": {"type": "mrkdwn", "text": "_No reviews in this period._"},
         })
         return blocks
 
@@ -386,7 +386,7 @@ def send_to_slack(main_blocks: list[dict], thread_messages: list[list[dict]]) ->
         client,
         channel=channel_id,
         blocks=main_blocks,
-        text="Freed Play Store weekly review digest",
+        text="Freed Play Store fortnightly review digest",
     )
 
     # Post all reviews as one or more thread replies (chunked under Slack's block limit)

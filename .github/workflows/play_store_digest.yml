@@ -2,23 +2,39 @@ name: Play Store Review Digest
 
 on:
   schedule:
-    - cron: '30 10 * * 2'  # Weekly, every Tuesday 4:00 PM IST (UTC+5:30)
+    - cron: '30 10 * * 2'  # Fires every Tuesday 4:00 PM IST (UTC+5:30); the gate step below keeps every second one (fortnightly)
   workflow_dispatch:          # Manual trigger for testing
 
 jobs:
   review-digest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - name: Fortnightly gate
+        id: gate
+        run: |
+          # Cron cannot express "every 2 weeks": run on odd epoch-weeks (2026-12-01, 12-15, ...).
+          # Manual runs always go through.
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ $(( $(date -u +%s) / 604800 % 2 )) -eq 1 ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Off week - skipping"
+          fi
 
-      - uses: actions/setup-python@v6
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v5
+
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
 
       - name: Install dependencies
+        if: steps.gate.outputs.run == 'true'
         run: pip install google-play-scraper slack-sdk openai
 
       - name: Send review digest to Slack and write Obsidian note
+        if: steps.gate.outputs.run == 'true'
         env:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -28,6 +44,7 @@ jobs:
         run: python scripts/play_store_digest.py
 
       - name: Push note to Obsidian vault
+        if: steps.gate.outputs.run == 'true'
         env:
           VAULT_DEPLOY_KEY: ${{ secrets.VAULT_DEPLOY_KEY }}
         run: |

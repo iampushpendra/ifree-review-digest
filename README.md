@@ -1,11 +1,11 @@
 # Freed Play Store Review Digest
 
-Weekly Slack digest of all Play Store reviews for the Freed app, delivered every **Tuesday at 4:00 PM IST** via GitHub Actions.
+Fortnightly Slack digest of all Play Store reviews for the Freed app, delivered every **second Tuesday at 4:00 PM IST** via GitHub Actions.
 
 ## What it does
 
-- Runs weekly, every Tuesday at 4:00 PM IST (10:30 AM UTC)
-- Fetches all Play Store reviews (every rating, 1–5 stars) from the last 7 days
+- Runs fortnightly (cron fires every Tuesday; a gate step skips off weeks), Tuesday at 4:00 PM IST (10:30 AM UTC)
+- Fetches all Play Store reviews (every rating, 1–5 stars) from the last 14 days
 - Posts a formatted message to a Slack channel with a star-count summary, average rating, and AI insights, plus every individual review threaded below (chunked to stay under Slack's block limit)
 
 ## Setup
